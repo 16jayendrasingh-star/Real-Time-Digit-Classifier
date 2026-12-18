@@ -17,71 +17,107 @@
   </a>
 </p>
 
----
+<p align="center">
+  <strong>Draw a digit in the browser. Get live CNN class probabilities in one command.</strong>
+</p>
 
-## Overview
-
-This project trains a two-block Conv2D + MaxPooling CNN on MNIST (~99% test accuracy) and serves real-time digit predictions through a Gradio sketchpad UI, deployed on [Hugging Face Spaces](https://huggingface.co/spaces/Jayendra16/Real-Time-Digit-Classifier).
-
-### Solving Color-Space Domain Shift
-
-MNIST images store **white digits on a black background**, whereas browser sketchpads output **black strokes on a white (or transparent) canvas**. Feeding raw sketchpad tensors straight into an MNIST-trained CNN causes misclassifications.
-
-[`preprocess.py`](preprocess.py) handles this explicitly:
-1. Composites transparent RGBA strokes onto a clean white canvas.
-2. Converts to 8-bit grayscale (`"L"`).
-3. Inverts pixel values with `PIL.ImageOps.invert` to match MNIST polarity.
-4. Resizes to `28×28`, normalizes to `[0.0, 1.0]`, and reshapes to `(1, 28, 28, 1)`.
+```bash
+pip install -r requirements.txt && python app.py
+```
 
 ---
 
-## Getting Started
+## Results (MNIST Test Set, 10,000 Images)
 
-### Option 1: Run Inference Locally (Pre-Trained Model)
+Numbers taken directly from the executed run in [`main.ipynb`](main.ipynb) (2× `Conv2D + MaxPooling2D` → `Dense(128)` → `Softmax(10)`):
+
+| Metric | Value | Notes |
+| :--- | :---: | :--- |
+| Training set | 60,000 | `(28, 28, 1)` normalized to `[0, 1]` |
+| Validation accuracy (epoch 3, initial pass) | **99.05 %** | `val_loss: 0.0290` |
+| Peak validation accuracy (continuation epoch 3 / total 6) | **99.20 %** | `val_loss: 0.0254` |
+| Final test accuracy (total epoch 8) | **99.12 %** | `test_loss: 0.0303` (slight overfit vs. epoch 6) |
+| Final training accuracy (total epoch 8) | **99.54 %** | `train_loss: 0.0132` |
+
+> **Note:** In [`main.ipynb`](main.ipynb), Cell 3 continues training the same `model` instance for 5 additional epochs (8 total) to record history curves—the print message says `"Training a fresh model"` despite continuing existing weights.
+
+<table>
+  <tr>
+    <td width="58%" align="center">
+      <img src="assets/training_curves.png" alt="Training and validation accuracy and loss curves" width="100%"><br>
+      <sub>Accuracy &amp; loss across the 5-epoch continuation run</sub>
+    </td>
+    <td width="42%" align="center">
+      <img src="assets/confusion_matrix.png" alt="MNIST test confusion matrix" width="100%"><br>
+      <sub>Confusion matrix on 10,000 held-out test images</sub>
+    </td>
+  </tr>
+</table>
+
+### Error Analysis
+
+<p align="center">
+  <img src="assets/misclassified_examples.png" alt="First 10 misclassified MNIST test digits" width="100%"><br>
+  <sub>First 10 misclassified test digits (true vs. predicted label)</sub>
+</p>
+
+---
+
+## The Bug → The Fix (Color-Space Domain Shift)
+
+A model that hits **99%+** on MNIST test arrays fails completely when fed raw browser sketchpad drawings:
+
+- **The problem:** MNIST stores **white ink on a black background**. Gradio's sketchpad outputs **black strokes on a white (or transparent RGBA) canvas**, blinding the CNN at inference time.
+- **The fix ([`preprocess.py`](preprocess.py)):** Composite RGBA transparency onto white → convert to grayscale (`"L"`) → invert pixel polarity with `PIL.ImageOps.invert` → resize to `28×28` → normalize `float32` to `[0.0, 1.0]` → reshape to `(1, 28, 28, 1)`.
+- **Verified:** [`tests/test_preprocess.py`](tests/test_preprocess.py) checks polarity inversion, RGBA transparency, Gradio dict payloads, shape, dtype, and invalid-input errors.
+
+---
+
+## Quickstart & Structure
+
+### Inference (Pre-Trained Model)
+
+`app.py` loads `mnist_cnn_model.keras` directly without retraining:
 
 ```bash
 git clone https://github.com/16jayendrasingh-star/Real-Time-Digit-Classifier.git
 cd Real-Time-Digit-Classifier
-python -m venv .venv
-source .venv/bin/activate  # Windows: .venv\Scripts\activate
+python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python app.py
 ```
 
-`app.py` loads `mnist_cnn_model.keras` directly without retraining.
+### Training & Evaluation (Google Colab)
 
-### Option 2: Train & Evaluate in Google Colab
+Open [`main.ipynb`](main.ipynb) in Colab, select **Runtime → Change runtime type → T4 GPU**, and run all cells.
 
-1. Open [`main.ipynb`](main.ipynb) in Google Colab.
-2. Select **Runtime → Change runtime type → T4 GPU**.
-3. Run all cells to train the CNN, generate training/validation curves, plot the test confusion matrix, and inspect misclassified samples.
-
----
-
-## Project Structure
+### Repository Layout
 
 ```
 Real-Time-Digit-Classifier/
-├── assets/banner.svg         # Repository header graphic
-├── tests/test_preprocess.py  # Preprocessing invariant tests
+├── assets/                   # Header banner + extracted notebook evaluation plots
+├── tests/test_preprocess.py  # Preprocessing invariant tests (pytest)
 ├── app.py                    # Standalone Gradio inference server
-├── preprocess.py             # Image normalization & polarity inversion
-├── main.ipynb                # Model training, curves & confusion matrix
+├── preprocess.py             # Normalization & polarity-inversion pipeline
+├── main.ipynb                # Executed training notebook & error analysis
 ├── mnist_cnn_model.keras     # Saved Keras CNN weights
 ├── requirements.txt          # Full runtime & notebook dependencies
 ├── requirements-dev.txt      # Lightweight test & lint dependencies
 └── LICENSE                   # MIT License
 ```
 
----
-
-## Running Tests
+## Testing & Linting
 
 ```bash
 pip install -r requirements-dev.txt
 pytest -v
 ruff check .
 ```
+
+## Limitations
+
+- Single-digit centered input only (no bounding-box cropping or deskewing, so off-center/tiny strokes can degrade accuracy).
+- Continuation training in Cell 3 slightly overfits after epoch 6 (`val_loss` rises from `0.0254` to `0.0303`).
 
 ## License
 
