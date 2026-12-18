@@ -1,32 +1,76 @@
-# ✍️ Real-Time Handwritten Digit Classifier
+# Real-Time Handwritten Digit Classifier
 
-![TensorFlow](https://img.shields.io/badge/TensorFlow-%23FF6F00.svg?style=flat&logo=TensorFlow&logoColor=white)
-![Keras](https://img.shields.io/badge/Keras-%23D00000.svg?style=flat&logo=Keras&logoColor=white)
-![Gradio](https://img.shields.io/badge/Gradio-%23FF6F00.svg?style=flat&logo=gradio&logoColor=white)
-![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white)
+[![TensorFlow](https://img.shields.io/badge/TensorFlow-2.15+-FF6F00?style=flat&logo=tensorflow&logoColor=white)](https://tensorflow.org)
+[![Gradio](https://img.shields.io/badge/Gradio-4.0+-FF7C00?style=flat&logo=gradio&logoColor=white)](https://gradio.app)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-An end-to-end Deep Learning web application that predicts handwritten digits (0-9) in real-time. Built with TensorFlow/Keras and deployed using a Gradio web interface.
+An end-to-end MNIST Convolutional Neural Network (CNN) with a live Gradio sketchpad interface, deployed on [Hugging Face Spaces](https://huggingface.co/spaces/Jayendra16/Real-Time-Digit-Classifier).
 
-## 🚀 The Project
-This project trains a Convolutional Neural Network (CNN) on the classic MNIST dataset to achieve ~99% test accuracy. Instead of just stopping at a Jupyter Notebook, I integrated the trained model with a live sketchpad UI so users can draw digits and get instant, real-time predictions. 
+---
 
-## 🛠️ Tech Stack
-* **Deep Learning Framework:** TensorFlow / Keras
-* **Architecture:** Convolutional Neural Network (CNN)
-* **Web Interface:** Gradio
-* **Data Processing:** NumPy, PIL (Python Imaging Library), Scikit-Learn
+## Overview
 
-## 🐛 Overcoming "Domain Shift"
-The biggest challenge wasn't hitting 99% accuracy during training—it was deploying the model to production. Initially, the model failed completely on the live sketchpad, misclassifying obvious numbers. 
+This project trains a two-block Conv2D + MaxPooling CNN on MNIST (~99% test accuracy) and serves real-time digit predictions through a Gradio sketchpad UI.
 
-**The Bug:** The MNIST dataset consists of *white ink on a black background*. The Gradio sketchpad uses *black ink on a white background*. The model was blinded by the white background, resulting in random guesses.
+### Solving Color-Space Domain Shift
 
-**The Engineering Fix:** I built an image preprocessing pipeline using `PIL.ImageOps.invert` to convert the live user input to match the training data's color space *before* passing the tensor to the model. This immediately restored the 99% accuracy in the live production environment.
+MNIST images store **white digits on a black background**, whereas browser sketchpads output **black strokes on a white (or transparent) canvas**. Feeding raw sketchpad tensors straight into an MNIST-trained CNN causes catastrophic misclassifications.
 
-## 🏃‍♂️ How to Run This Code
-The entire project is self-contained in a Google Colab notebook. 
+[`preprocess.py`](preprocess.py) handles this explicitly:
+1. Composites transparent RGBA strokes onto a clean white canvas.
+2. Converts to 8-bit grayscale (`"L"`).
+3. Inverts pixel values with `PIL.ImageOps.invert` to match MNIST polarity.
+4. Resizes to `28×28`, normalizes to `[0.0, 1.0]`, and reshapes to `(1, 28, 28, 1)`.
 
-1. Open `digit_classifier_app.ipynb` in Google Colab.
-2. Go to **Runtime** > **Change runtime type** and select **T4 GPU**.
-3. Run all cells to download the dataset, train the CNN, and launch the Gradio server.
-4. Click the public `*.gradio.live` link generated at the very bottom of the notebook to open the web app and draw your own digits!
+---
+
+## Getting Started
+
+### Option 1: Run Inference Locally (Pre-Trained Model)
+
+```bash
+git clone https://github.com/16jayendrasingh-star/Real-Time-Digit-Classifier.git
+cd Real-Time-Digit-Classifier
+python -m venv .venv
+source .venv/bin/activate  # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+python app.py
+```
+
+`app.py` loads `mnist_cnn_model.keras` directly without retraining.
+
+### Option 2: Train & Evaluate in Google Colab
+
+1. Open [`main.ipynb`](main.ipynb) in Google Colab.
+2. Select **Runtime → Change runtime type → T4 GPU**.
+3. Run all cells to train the CNN, generate training/validation curves, plot the test confusion matrix, and inspect misclassified samples.
+
+---
+
+## Project Structure
+
+```
+Real-Time-Digit-Classifier/
+├── tests/test_preprocess.py  # Preprocessing invariant tests
+├── app.py                    # Standalone Gradio inference server
+├── preprocess.py             # Image normalization & polarity inversion
+├── main.ipynb                # Model training, curves & confusion matrix
+├── mnist_cnn_model.keras     # Saved Keras CNN weights
+├── requirements.txt          # Full runtime & notebook dependencies
+├── requirements-dev.txt      # Lightweight test & lint dependencies
+└── LICENSE                   # MIT License
+```
+
+---
+
+## Running Tests
+
+```bash
+pip install -r requirements-dev.txt
+pytest -v
+ruff check .
+```
+
+## License
+
+Licensed under the [MIT License](LICENSE).
