@@ -1,20 +1,31 @@
-# Real-Time Handwritten Digit Classifier
+<p align="center">
+  <img src="assets/banner.svg" alt="Real-Time Digit Classifier — TensorFlow &amp; Gradio" width="100%">
+</p>
 
-[![TensorFlow](https://img.shields.io/badge/TensorFlow-2.15+-FF6F00?style=flat&logo=tensorflow&logoColor=white)](https://tensorflow.org)
-[![Gradio](https://img.shields.io/badge/Gradio-4.0+-FF7C00?style=flat&logo=gradio&logoColor=white)](https://gradio.app)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-
-An end-to-end MNIST Convolutional Neural Network (CNN) with a live Gradio sketchpad interface, deployed on [Hugging Face Spaces](https://huggingface.co/spaces/Jayendra16/Real-Time-Digit-Classifier).
+<p align="center">
+  <a href="https://huggingface.co/spaces/Jayendra16/Real-Time-Digit-Classifier">
+    <img src="https://img.shields.io/badge/Live_Demo-Hugging_Face_Space-FFD21E?style=for-the-badge&logo=huggingface&logoColor=black" alt="Hugging Face Space">
+  </a>
+  <a href="https://tensorflow.org">
+    <img src="https://img.shields.io/badge/TensorFlow-2.15+-FF6F00?style=for-the-badge&logo=tensorflow&logoColor=white" alt="TensorFlow">
+  </a>
+  <a href="https://gradio.app">
+    <img src="https://img.shields.io/badge/Gradio-4.0+-F97316?style=for-the-badge&logo=gradio&logoColor=white" alt="Gradio">
+  </a>
+  <a href="LICENSE">
+    <img src="https://img.shields.io/badge/License-MIT-10B981?style=for-the-badge" alt="MIT License">
+  </a>
+</p>
 
 ---
 
 ## Overview
 
-This project trains a two-block Conv2D + MaxPooling CNN on MNIST (~99% test accuracy) and serves real-time digit predictions through a Gradio sketchpad UI.
+This project trains a two-block Conv2D + MaxPooling CNN on MNIST (~99% test accuracy) and serves real-time digit predictions through a Gradio sketchpad UI, deployed on [Hugging Face Spaces](https://huggingface.co/spaces/Jayendra16/Real-Time-Digit-Classifier).
 
 ### Solving Color-Space Domain Shift
 
-MNIST images store **white digits on a black background**, whereas browser sketchpads output **black strokes on a white (or transparent) canvas**. Feeding raw sketchpad tensors straight into an MNIST-trained CNN causes catastrophic misclassifications.
+MNIST images store **white digits on a black background**, whereas browser sketchpads output **black strokes on a white (or transparent) canvas**. Feeding raw sketchpad tensors straight into an MNIST-trained CNN causes misclassifications.
 
 [`preprocess.py`](preprocess.py) handles this explicitly:
 1. Composites transparent RGBA strokes onto a clean white canvas.
@@ -51,6 +62,7 @@ python app.py
 
 ```
 Real-Time-Digit-Classifier/
+├── assets/banner.svg         # Repository header graphic
 ├── tests/test_preprocess.py  # Preprocessing invariant tests
 ├── app.py                    # Standalone Gradio inference server
 ├── preprocess.py             # Image normalization & polarity inversion
