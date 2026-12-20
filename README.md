@@ -12,6 +12,9 @@
   <a href="https://gradio.app">
     <img src="https://img.shields.io/badge/Gradio-4.0+-F97316?style=for-the-badge&logo=gradio&logoColor=white" alt="Gradio">
   </a>
+  <a href="https://github.com/16jayendrasingh-star/Real-Time-Digit-Classifier/actions/workflows/ci.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/16jayendrasingh-star/Real-Time-Digit-Classifier/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI" alt="CI Status">
+  </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/License-MIT-10B981?style=for-the-badge" alt="MIT License">
   </a>
